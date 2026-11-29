@@ -3,11 +3,121 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --color-canvas: 27 31 42;
+    --color-card: 42 47 59;
+    --color-sidebar: 18 20 28;
+    --color-overlay: 47 53 67;
+    --color-hover: 51 57 72;
+    --color-line: 58 64 80;
+    --color-brand: 60 131 246;
+    --color-brand-hover: 37 99 235;
+    --color-profit: 34 195 93;
+    --color-loss: 240 66 95;
+    --color-warning: 245 165 36;
+    --color-primary: 243 244 246;
+    --color-secondary: 156 163 175;
+  }
+
   body {
     @apply bg-canvas font-body text-sm text-primary antialiased;
   }
 
   :focus-visible {
     @apply outline outline-2 outline-offset-2 outline-brand;
+  }
+}
+
+/* Accessibility adjustments, set as data attributes on <html> by src/accessibility/apply.ts */
+
+html[data-a11y-contrast='high'] {
+  --color-canvas: 0 0 0;
+  --color-card: 10 10 10;
+  --color-sidebar: 0 0 0;
+  --color-overlay: 20 20 20;
+  --color-hover: 38 38 38;
+  --color-line: 229 231 235;
+  --color-brand: 110 168 255;
+  --color-brand-hover: 29 78 216;
+  --color-profit: 74 222 128;
+  --color-loss: 255 107 129;
+  --color-warning: 255 209 102;
+  --color-primary: 255 255 255;
+  --color-secondary: 229 231 235;
+}
+
+html[data-a11y-text-size='1'] {
+  font-size: 115%;
+}
+
+html[data-a11y-text-size='2'] {
+  font-size: 130%;
+}
+
+html[data-a11y-text-size='3'] {
+  font-size: 150%;
+}
+
+html[data-a11y-line-spacing='1'] body * {
+  line-height: 1.5 !important;
+}
+
+html[data-a11y-line-spacing='2'] body * {
+  line-height: 1.8 !important;
+}
+
+html[data-a11y-line-spacing='3'] body * {
+  line-height: 2.1 !important;
+}
+
+html[data-a11y-readable-font] body :not(.font-mono) {
+  font-family: 'Atkinson Hyperlegible Next', Verdana, Arial, sans-serif !important;
+  letter-spacing: 0.01em;
+}
+
+html[data-a11y-highlight-links] a:not([data-a11y-menu] *) {
+  outline: 2px solid rgb(250 204 21);
+  outline-offset: 2px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-a11y-highlight-headings] :is(h1, h2, h3, h4, h5, h6):not([data-a11y-menu] *) {
+  outline: 2px dashed rgb(56 189 248);
+  outline-offset: 3px;
+  background-color: rgb(56 189 248 / 0.12);
+}
+
+html[data-a11y-cursor],
+html[data-a11y-cursor] * {
+  cursor: var(--a11y-cursor), auto !important;
+}
+
+html[data-a11y-cursor] :is(a, button, select, summary, label, [role='button'], [role='link']),
+html[data-a11y-cursor] :is(a, button, select, summary, label, [role='button'], [role='link']) * {
+  cursor: var(--a11y-cursor-pointer), pointer !important;
+}
+
+html[data-a11y-cursor] :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea) {
+  cursor: text !important;
+}
+
+html[data-a11y-pause-animations] *,
+html[data-a11y-pause-animations] *::before,
+html[data-a11y-pause-animations] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
