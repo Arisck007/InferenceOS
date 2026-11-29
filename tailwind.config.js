@@ -1,21 +1,23 @@
 /** @type {import('tailwindcss').Config} */
+const token = (name) => `rgb(var(--color-${name}) / <alpha-value>)`
+
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        canvas: '#1B1F2A',
-        card: '#2A2F3B',
-        sidebar: '#12141C',
-        overlay: '#2F3543',
-        hover: '#333948',
-        line: '#3A4050',
-        brand: { DEFAULT: '#3C83F6', hover: '#2563EB' },
-        profit: '#22C35D',
-        loss: '#F0425F',
-        warning: '#F5A524',
-        primary: '#F3F4F6',
-        secondary: '#9CA3AF',
+        canvas: token('canvas'),
+        card: token('card'),
+        sidebar: token('sidebar'),
+        overlay: token('overlay'),
+        hover: token('hover'),
+        line: token('line'),
+        brand: { DEFAULT: token('brand'), hover: token('brand-hover') },
+        profit: token('profit'),
+        loss: token('loss'),
+        warning: token('warning'),
+        primary: token('primary'),
+        secondary: token('secondary'),
       },
       borderRadius: { card: '0.9rem', control: '10px', badge: '6px' },
       fontFamily: {
