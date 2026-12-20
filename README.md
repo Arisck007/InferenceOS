@@ -166,31 +166,45 @@ Hosting: Vercel · Source: GitHub
 ├── docs/
 │   ├── decisions.md                                  # Technical decisions
 │   └── design/                                       # Design system and screen references
-├── src/
-│   ├── app/                                          # Routes, navigation and the portfolio and currency scope
-│   ├── components/                                   # Application shell and shared UI
-│   ├── mock/                                         # Mock data
-│   ├── pages/                                        # One lazily loaded file per screen
-│   ├── styles/                                       # Tailwind entry point
-│   └── test/                                         # Test setup
-├── index.html
-├── tailwind.config.js                                # Design tokens
-├── vite.config.ts
-└── package.json
+├── frontend/                                         # React app, deployed to Vercel
+│   ├── src/
+│   │   ├── accessibility/                            # Accessibility settings, storage and provider
+│   │   ├── app/                                      # Routes, navigation and the portfolio and currency scope
+│   │   ├── components/                               # Application shell and shared UI
+│   │   ├── mock/                                     # Mock data
+│   │   ├── pages/                                    # One lazily loaded file per screen
+│   │   ├── styles/                                   # Tailwind entry point
+│   │   └── test/                                     # Test setup
+│   ├── .env.example                                  # Public variable names, no values
+│   ├── index.html
+│   ├── tailwind.config.js                            # Design tokens
+│   ├── vercel.json                                   # Serves index.html for every route
+│   ├── vite.config.ts
+│   └── package.json
+└── backend/                                          # Supabase project
+    └── supabase/
+        └── config.jsonc                              # Local Supabase stack configuration
 ```
 
 **Planned** (see [CLAUDE.md §8](CLAUDE.md)):
 
 ```
-src/
+frontend/src/
 ├── engine/       # PURE financial logic: ledger, performance, scenario, orders, scanner, fx
 ├── data/         # Supabase client, query hooks
 └── lib/          # formatting, dates, Zod schemas
-supabase/
+backend/supabase/
 ├── migrations/   # every schema change, versioned
 ├── functions/    # the 14 Edge Functions
 └── tests/        # RLS coverage and two-user isolation
 ```
+
+### Environments
+
+| Branch | Environment | Hosting | Database |
+|---|---|---|---|
+| `main` | Production | Vercel production deployment | Production Supabase project |
+| `dev` and feature branches | Development | Vercel preview deployment per branch | Development Supabase project |
 
 ---
 
@@ -203,12 +217,18 @@ git clone https://github.com/Arisck007/InferenceOS.git
 ```
 
 ```bash
-cd InferenceOS
+cd InferenceOS/frontend
 ```
 
 ```bash
 npm install
 ```
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in `.env.local` with the development project's URL and anon key from Supabase → Project Settings → API. Then start the app:
 
 ```bash
 npm run dev
@@ -217,6 +237,8 @@ npm run dev
 The app opens at `http://localhost:5173`. Local Supabase setup will be added with the database.
 
 ### Scripts
+
+Run these from `frontend/`.
 
 | Command | Purpose |
 |---|---|

@@ -171,7 +171,7 @@ Hosting: Vercel (SPA + CDN, preview per branch) · Source: GitHub
 
 ## 5. Portfolio engine — financial rules
 
-All of this lives in `src/engine/` *(planned)* as pure functions with exhaustive unit tests.
+All of this lives in `frontend/src/engine/` *(planned)* as pure functions with exhaustive unit tests.
 
 ### 5.1 Ledger replay
 
@@ -308,7 +308,7 @@ About 30 PostgreSQL tables in six groups:
 - Shared market-data tables: `select` for authenticated users; no `insert/update/delete` policies for users.
 - Enums for transaction type, order status, order side, rung type, funding class, MA zone, MA mode and currency.
 - Constraints over trust: `check (shares > 0)`, `check (price >= 0)`, foreign keys everywhere, `on delete` behavior chosen on purpose.
-- Every schema change is a **migration file** in `supabase/migrations/`. Never change the schema only through the dashboard.
+- Every schema change is a **migration file** in `backend/supabase/migrations/`. Never change the schema only through the dashboard.
 
 ---
 
@@ -335,32 +335,40 @@ Do not add dependencies outside this list without saying why and getting approva
 
 ---
 
-## 8. Repository layout *(planned)*
+## 8. Repository layout
+
+The repository has two parts: `frontend/` (the React app, deployed to Vercel) and `backend/` (the Supabase project). Folders marked *(planned)* do not exist yet.
 
 ```
 /
 ├── CLAUDE.md
+├── README.md
 ├── docs/                         # spec (.docx), decisions log, design exports
-├── src/
-│   ├── app/                      # router, providers, layout shell (sidebar, top bar)
-│   ├── pages/                    # one folder per screen, lazily loaded
-│   │   ├── dashboard/  holdings/  ticker/  transactions/
-│   │   ├── scenario-book/  orders/  scanner/
-│   │   ├── rebalance/  dividends/  alerts/  research/   # V1.1
-│   │   └── settings/  login/
-│   ├── engine/                   # PURE financial logic, no React, no Supabase
-│   │   ├── ledger/  performance/  scenario/  orders/  rebalance/  scanner/  fx/
-│   │   └── __tests__/            # hand-calculated fixtures live here
-│   ├── data/                     # Supabase client, query hooks, query keys
-│   ├── components/ui/            # shadcn components
-│   ├── components/               # shared app components (KpiTile, MoneyCell, ZoneBadge…)
-│   ├── lib/                      # formatting, dates, zod schemas
-│   └── styles/                   # tailwind tokens
-├── supabase/
-│   ├── migrations/
-│   ├── functions/                # 14 Edge Functions, shared code in _shared/
-│   └── tests/                    # RLS coverage + two-user isolation
-└── .env.example                  # public vars only (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
+├── frontend/                     # React SPA → Vercel (project root directory: frontend)
+│   ├── src/
+│   │   ├── app/                  # router, providers, layout shell (sidebar, top bar)
+│   │   ├── accessibility/        # accessibility settings, storage and provider
+│   │   ├── pages/                # one folder per screen, lazily loaded
+│   │   │   ├── dashboard/  holdings/  ticker/  transactions/
+│   │   │   ├── scenario-book/  orders/  scanner/
+│   │   │   ├── rebalance/  dividends/  alerts/  research/   # V1.1
+│   │   │   └── settings/  login/
+│   │   ├── engine/               # (planned) PURE financial logic, no React, no Supabase
+│   │   │   ├── ledger/  performance/  scenario/  orders/  rebalance/  scanner/  fx/
+│   │   │   └── __tests__/        # hand-calculated fixtures live here
+│   │   ├── data/                 # (planned) Supabase client, query hooks, query keys
+│   │   ├── components/ui/        # (planned) shadcn components
+│   │   ├── components/           # shared app components (KpiTile, MoneyCell, ZoneBadge…)
+│   │   ├── lib/                  # (planned) formatting, dates, zod schemas
+│   │   └── styles/               # tailwind tokens
+│   ├── vercel.json               # serves index.html for every route
+│   └── .env.example              # public vars only (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
+└── backend/
+    └── supabase/
+        ├── config.jsonc          # local Supabase stack configuration
+        ├── migrations/           # (planned)
+        ├── functions/            # (planned) 14 Edge Functions, shared code in _shared/
+        └── tests/                # (planned) RLS coverage + two-user isolation
 ```
 
 **Dependency direction:** `pages → data → engine`. `engine` imports nothing from `pages`, `data`, React or Supabase.
@@ -368,6 +376,8 @@ Do not add dependencies outside this list without saying why and getting approva
 ---
 
 ## 9. Commands *(the `supabase` commands are planned)*
+
+Run the npm commands from `frontend/` and the `supabase` commands from `backend/`.
 
 ```bash
 npm install
@@ -413,7 +423,8 @@ Before calling any task done: tests, lint and type-check must pass.
 
 - Client (`VITE_*`, public): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 - Edge Functions only (set with `supabase secrets set`): `SUPABASE_SERVICE_ROLE_KEY`.
-- Never commit `.env`. Keep `.env.example` up to date with names only, no values.
+- Never commit `.env`. Keep `frontend/.env.example` up to date with names only, no values. Local values live in `frontend/.env.local`.
+- **Two environments:** `main` is production (Vercel production deployment, production Supabase project). `dev` and feature branches are development (Vercel preview deployments, development Supabase project). Vercel holds each environment's public variables; development values never point at the production database.
 - Release check: scan the built client bundle for secret patterns. Zero secrets allowed.
 
 ---
@@ -617,7 +628,7 @@ Found while reviewing spec v0.2. **Do not resolve these silently in code.** Ask 
 - **Small tasks:** one feature or fix per task, with tests in the same change.
 - **Diff review:** every AI-generated change is reviewed as a diff before committing. Finance changes must point to the hand-calculated test that covers them.
 - **Commits:** one commit per working feature, with a clear message. Branch per feature (`feature/…`, `fix/…`) from `dev`, pull request into `dev`, then a release pull request from `dev` into `main`. Vercel preview link per branch. Never commit directly to `main` and never push without being asked.
-- **Migrations:** schema changes only through new files in `supabase/migrations/`. Never edit an applied migration.
+- **Migrations:** schema changes only through new files in `backend/supabase/migrations/`. Never edit an applied migration.
 - **When unsure about product behavior:** check the spec, then §15, then ask. Do not invent product rules.
 - **Do not:** add broker execution, store credentials, write to shared market-data tables from the client, use floats for money in SQL, bypass RLS with the service role in client code, or label any signal as a recommendation.
 - **Useful MCP in development:** GitHub (PRs, reviews) and the database (inspect schema, verify data) while building features.
