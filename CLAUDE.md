@@ -143,17 +143,18 @@ Browser (React SPA, TypeScript)
   │  Supabase client + user JWT (HTTPS)
   ├──────────────► PostgreSQL (Supabase)  ← RLS filters every query to the owner's rows
   │
-  └──────────────► Edge Functions (Deno, TypeScript)  ← verify JWT first
+  └──────────────► Backend API (Vercel Functions, TypeScript)  ← verify JWT first
                        ├─► Mock data module  (prices, history, fundamentals, splits, dividends, USD/ILS)
                        └─► writes mock data to shared market-data tables
-Hosting: Vercel (SPA + CDN, preview per branch) · Source: GitHub
+Hosting: two Vercel projects from one repo, frontend/ (SPA + CDN) and backend/ (API),
+         each with production from main and a preview per branch · Database and auth: Supabase · Source: GitHub
 ```
 
 - **Frontend:** single-page app. Each screen is its own lazily loaded chunk, prefetched when the user hovers its sidebar link. TanStack Query caches server data with a **2-minute stale time** and invalidates after every mutation.
-- **Backend:** Supabase Auth (email and password, auto-refreshing JWT), PostgreSQL with RLS, Edge Functions, and the auto-generated REST API used through the Supabase client.
+- **Backend:** a TypeScript API in `backend/api/`, deployed as Vercel Functions in its own Vercel project. Supabase provides Auth (email and password, auto-refreshing JWT), PostgreSQL with RLS, and the auto-generated REST API used through the Supabase client.
 - **User data path:** browser → database directly, protected by RLS.
-- **Trusted path:** anything that needs privileged database access runs in an Edge Function.
-- **Edge Functions (14, in four groups):**
+- **Trusted path:** anything that needs privileged database access runs in the backend API.
+- **Backend endpoints (14, in four groups, plus `GET /api/health`):**
   - *Market data:* mock prices (every 2 minutes in market hours), daily history, intraday points, USD/ILS rate.
   - *Instruments:* ticker search, create new tickers (name, logo), fundamentals.
   - *Corporate actions:* stock splits, split-adjusted lots, dividend calendars and history.
@@ -296,7 +297,7 @@ About 30 PostgreSQL tables in six groups:
 |---|---|---|
 | **Structure** | `portfolios`, `accounts`, `user_settings` | Owned by user. Account has `currency` (USD or ILS) and `portfolio_id`. |
 | **Ledger** | `transactions`, `orders`, `import_batches` | Single source of truth. `transactions.type` is an enum. |
-| **Market data** (shared, read-only to users) | `instruments`, `instrument_prices_daily`, `corporate_actions`, `fx_rates_daily`, `dividend_announcements`, `instrument_fundamentals_cache` | Written only by Edge Functions with the service role. |
+| **Market data** (shared, read-only to users) | `instruments`, `instrument_prices_daily`, `corporate_actions`, `fx_rates_daily`, `dividend_announcements`, `instrument_fundamentals_cache` | Written only by the backend API with the service role. |
 | **Planning** | `scenario_books`, `scenario_assets`, `scenario_rungs`, `target_allocations`, `instrument_targets` | Scoped to a portfolio. |
 | **Intelligence** | `instrument_scanner_metrics`, `alerts_rules`, `alerts_state`, `alerts_events`, `user_watchlist`, `investment_memos` | |
 | **Derived caches** | `adjusted_lots_cache`, `portfolio_snapshots`, `holding_snapshots`, `portfolio_intraday_points`, `portfolio_states` | Disposable. Must be rebuildable from the ledger at any time. |
@@ -316,14 +317,14 @@ About 30 PostgreSQL tables in six groups:
 
 | Layer | Choice |
 |---|---|
-| Language | TypeScript (frontend and Edge Functions) |
+| Language | TypeScript (frontend and backend) |
 | Frontend | React 18, Vite, React Router 6 (lazy routes, protected pages) |
 | Server state | TanStack Query 5 |
 | UI | shadcn/ui on Radix UI primitives, Tailwind CSS, Lucide icons |
 | Charts | Recharts (line, bar, area, heatmap) |
 | Forms | React Hook Form + Zod |
 | Utilities | date-fns, Papa Parse, decimal.js (exact money math) |
-| Backend | Supabase: PostgreSQL + RLS, Auth, Edge Functions (Deno) |
+| Backend | Vercel Functions (Node.js 24, TypeScript) for the API; Supabase for PostgreSQL + RLS and Auth |
 | Market data | Mock data module |
 | Testing | Vitest, Testing Library, jsdom |
 | Quality | ESLint, `tsc` |
@@ -337,7 +338,7 @@ Do not add dependencies outside this list without saying why and getting approva
 
 ## 8. Repository layout
 
-The repository has two parts: `frontend/` (the React app, deployed to Vercel) and `backend/` (the Supabase project). Folders marked *(planned)* do not exist yet.
+The repository has two parts, each deployed as its own Vercel project: `frontend/` (the React app) and `backend/` (the API, plus the Supabase project configuration). Folders marked *(planned)* do not exist yet.
 
 ```
 /
@@ -363,11 +364,13 @@ The repository has two parts: `frontend/` (the React app, deployed to Vercel) an
 │   │   └── styles/               # tailwind tokens
 │   ├── vercel.json               # serves index.html for every route
 │   └── .env.example              # public vars only (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
-└── backend/
+└── backend/                      # API → its own Vercel project (root directory: backend)
+    ├── api/                      # Vercel Functions, one file per endpoint (health.ts today)
+    ├── src/                      # shared server code: CORS, environment, mock data module (planned)
+    ├── package.json
     └── supabase/
         ├── config.jsonc          # local Supabase stack configuration
         ├── migrations/           # (planned)
-        ├── functions/            # (planned) 14 Edge Functions, shared code in _shared/
         └── tests/                # (planned) RLS coverage + two-user isolation
 ```
 
@@ -377,7 +380,7 @@ The repository has two parts: `frontend/` (the React app, deployed to Vercel) an
 
 ## 9. Commands *(the `supabase` commands are planned)*
 
-Run the npm commands from `frontend/` and the `supabase` commands from `backend/`.
+Run the npm commands from `frontend/` or `backend/`. Both have `test`, `lint` and `typecheck`; the backend has no `build` step, because Vercel compiles each function, and runs locally with `npm run dev` (Vercel CLI, port 3001). Run the `supabase` commands from `backend/`.
 
 ```bash
 npm install
@@ -411,10 +414,6 @@ supabase start
 supabase db reset
 ```
 
-```bash
-supabase functions serve
-```
-
 Before calling any task done: tests, lint and type-check must pass.
 
 ---
@@ -422,9 +421,11 @@ Before calling any task done: tests, lint and type-check must pass.
 ## 10. Environment and secrets
 
 - Client (`VITE_*`, public): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
-- Edge Functions only (set with `supabase secrets set`): `SUPABASE_SERVICE_ROLE_KEY`.
+- Client (`VITE_*`, public): `VITE_API_URL`, the backend address for the environment.
+- Backend only (set in the backend Vercel project, never in the frontend): `SUPABASE_SERVICE_ROLE_KEY` when an endpoint first needs it; `ALLOWED_ORIGINS`, the frontend origins allowed by CORS.
 - Never commit `.env`. Keep `frontend/.env.example` up to date with names only, no values. Local values live in `frontend/.env.local`.
-- **Two environments:** `main` is production (Vercel production deployment, production Supabase project). `dev` and feature branches are development (Vercel preview deployments, development Supabase project). Vercel holds each environment's public variables; development values never point at the production database.
+- **Two environments:** `main` is production (the production deployments of both Vercel projects). `dev` and feature branches are development (their preview deployments; `dev` has a stable branch address in each project). Vercel holds each environment's variables, and the frontend's `VITE_API_URL` points at the backend of the same environment.
+- **Databases:** each environment gets its own Supabase project. Until the development project exists, previews use the production project, which holds only mock data.
 - Release check: scan the built client bundle for secret patterns. Zero secrets allowed.
 
 ---
@@ -536,8 +537,8 @@ Fixed left sidebar in four groups, plus a global top bar.
 |---|---|
 | Authentication | Supabase Auth email and password; short-lived JWT, auto refresh |
 | Authorization | RLS on every user table; portfolio ownership checked on portfolio-scoped tables |
-| Shared data | Market data is read-only for users; only Edge Functions write it |
-| Edge Functions | Verify the caller's JWT before doing anything; service role only on the server |
+| Shared data | Market data is read-only for users; only the backend API writes it |
+| Backend API | Verify the caller's JWT before doing anything; service role only on the server; CORS limited to the frontend origins |
 | Secrets | None in the repository or the browser; privileged credentials only on the server |
 | Transport | HTTPS everywhere |
 | Data minimization | Never request or store broker logins, bank details or ID numbers |
@@ -610,7 +611,7 @@ Found while reviewing spec v0.2. **Do not resolve these silently in code.** Ask 
 21. **MFA:** a financial app with email and password only. Supabase supports TOTP MFA; consider it for V1.
 22. **Privacy:** no account deletion or data export is specified (Israeli Privacy Protection Law, GDPR for EU users).
 23. **Advice risk in Israel:** "Very Cheap" and "Buy 12 shares" wording should be reviewed against the Israeli Investment Advice Law (1995). Neutral alternatives such as "≥ 20% below 200WMA" lower the risk.
-24. **Price polling without scheduled jobs:** in V1, the browser triggers refreshes, so every open tab calls Edge Functions every 2 minutes. Watch function usage and costs. Alerts (V1.1) need the scheduled jobs from §4.1.
+24. **Price polling without scheduled jobs:** in V1, the browser triggers refreshes, so every open tab calls the backend API every 2 minutes. Watch function usage and costs. Alerts (V1.1) need the scheduled jobs from §4.1.
 
 ### 15.4 Spec document fixes
 
