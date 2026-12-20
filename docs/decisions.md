@@ -2,6 +2,18 @@
 
 Technical decisions made after Product Specification v0.2, newest first.
 
+## 2026-12-20: Separate frontend and backend folders
+
+**Decision:** The repository has two top-level parts. `frontend/` holds the React app with its own `package.json`, and Vercel builds it with `frontend` as the project's root directory. `backend/` holds the Supabase project: configuration, migrations, Edge Functions and database tests.
+
+**Rationale:** Each part has its own tooling, dependencies and deployment target. One repository keeps a feature that touches both parts in one branch and one pull request.
+
+## 2026-12-20: Development and production environments
+
+**Decision:** `main` is production and `dev` is development. Each has its own Supabase project: `main` deploys to Vercel production with the production database, and `dev` and every feature branch deploy to Vercel previews with the development database.
+
+**Rationale:** Testing on development branches never reads or writes production data, and migrations are applied to development before they reach production.
+
 ## 2026-11-22: Currency conversion transactions
 
 **Decision:** The ledger has an `FX_CONVERSION` transaction type with the amounts in both currencies and a fee.
