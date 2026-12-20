@@ -2,6 +2,12 @@
 
 Technical decisions made after Product Specification v0.2, newest first.
 
+## 2026-12-20: Backend API on Vercel Functions
+
+**Decision:** Server code runs as a TypeScript API in `backend/api/`, deployed as Vercel Functions in its own Vercel project with `backend` as the root directory. This replaces the Supabase Edge Functions in spec v0.2. Supabase remains the database and the authentication service. The frontend and the backend are two Vercel projects built from the same repository, and each has production deployments from `main` and preview deployments from `dev` and feature branches.
+
+**Rationale:** The frontend and the backend deploy, scale and roll back independently, while sharing one language, one test runner and one pull request flow. Each endpoint keeps the spec's rules: it verifies the caller's JWT first, and only the server holds the service-role key.
+
 ## 2026-12-20: Separate frontend and backend folders
 
 **Decision:** The repository has two top-level parts. `frontend/` holds the React app with its own `package.json`, and Vercel builds it with `frontend` as the project's root directory. `backend/` holds the Supabase project: configuration, migrations, Edge Functions and database tests.

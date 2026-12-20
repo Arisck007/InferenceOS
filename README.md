@@ -122,9 +122,9 @@ Browser (React SPA, TypeScript)
   │  Supabase client + user JWT
   ├──► PostgreSQL (Supabase): row-level security filters every query to the owner's rows
   │
-  └──► Edge Functions (Deno): verify the JWT first
+  └──► Backend API (Vercel Functions, TypeScript): verifies the JWT first
           └─► Mock market data: invented prices, history, splits, dividends, USD/ILS
-Hosting: Vercel · Source: GitHub
+Hosting: two Vercel projects, frontend and backend, each with production and dev · Source: GitHub
 ```
 
 ### Guiding principles
@@ -144,11 +144,11 @@ Hosting: Vercel · Source: GitHub
 | Frontend | React 18, Vite, React Router 6, TanStack Query 5 |
 | UI | shadcn/ui on Radix UI, Tailwind CSS, Recharts, Lucide icons |
 | Forms | React Hook Form + Zod |
-| Backend | Supabase: PostgreSQL with row-level security, Auth, Edge Functions |
+| Backend | API on Vercel Functions (Node.js 24, TypeScript); Supabase for PostgreSQL with row-level security and Auth |
 | Market data | Mock data module |
 | Testing | Vitest, Testing Library, jsdom |
 | Quality | ESLint, TypeScript compiler |
-| Hosting | Vercel (preview deployment per branch) |
+| Hosting | Vercel: separate frontend and backend projects, production from `main`, dev from `dev`, a preview per branch |
 | Design | Google Stitch |
 | AI tooling | Claude Code (development); Python, CrewAI and MCP (future AI layer) |
 
@@ -166,7 +166,7 @@ Hosting: Vercel · Source: GitHub
 ├── docs/
 │   ├── decisions.md                                  # Technical decisions
 │   └── design/                                       # Design system and screen references
-├── frontend/                                         # React app, deployed to Vercel
+├── frontend/                                         # React app → Vercel project inferenceos-frontend
 │   ├── src/
 │   │   ├── accessibility/                            # Accessibility settings, storage and provider
 │   │   ├── app/                                      # Routes, navigation and the portfolio and currency scope
@@ -181,7 +181,13 @@ Hosting: Vercel · Source: GitHub
 │   ├── vercel.json                                   # Serves index.html for every route
 │   ├── vite.config.ts
 │   └── package.json
-└── backend/                                          # Supabase project
+└── backend/                                          # API → Vercel project inferenceos-backend
+    ├── api/
+    │   └── health.ts                                 # GET /api/health
+    ├── src/                                          # CORS, deployment details, health report
+    ├── test/                                         # Endpoint tests
+    ├── .env.example                                  # Allowed frontend origins
+    ├── package.json
     └── supabase/
         └── config.jsonc                              # Local Supabase stack configuration
 ```
@@ -193,18 +199,21 @@ frontend/src/
 ├── engine/       # PURE financial logic: ledger, performance, scenario, orders, scanner, fx
 ├── data/         # Supabase client, query hooks
 └── lib/          # formatting, dates, Zod schemas
+backend/api/       # the 14 endpoints: market data, instruments, corporate actions, intelligence
 backend/supabase/
 ├── migrations/   # every schema change, versioned
-├── functions/    # the 14 Edge Functions
 └── tests/        # RLS coverage and two-user isolation
 ```
 
 ### Environments
 
-| Branch | Environment | Hosting | Database |
+| Environment | Branch | Frontend | Backend |
 |---|---|---|---|
-| `main` | Production | Vercel production deployment | Production Supabase project |
-| `dev` and feature branches | Development | Vercel preview deployment per branch | Development Supabase project |
+| Production | `main` | https://inferenceos-frontend.vercel.app | https://inferenceos-backend.vercel.app |
+| Dev | `dev` | https://inferenceos-frontend-dev.vercel.app | https://inferenceos-backend-dev.vercel.app |
+| Preview | any feature branch | its own preview address | its own preview address |
+
+The frontend's `VITE_API_URL` points at the backend of the same environment, and the backend's `ALLOWED_ORIGINS` accepts only that environment's frontend. Each environment gets its own Supabase project; until the development project exists, previews use the production project, which holds only mock data.
 
 ---
 
@@ -236,15 +245,40 @@ npm run dev
 
 The app opens at `http://localhost:5173`. Local Supabase setup will be added with the database.
 
+To run the API locally, open a second terminal:
+
+```bash
+cd InferenceOS/backend
+```
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+The API runs at `http://localhost:3001` (for example `/api/health`). It uses the Vercel CLI, which asks to link the folder to the backend project the first time.
+
 ### Scripts
 
-Run these from `frontend/`.
+Frontend, run from `frontend/`:
 
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Start the Vite development server |
 | `npm run build` | Type-check and create a production build |
 | `npm run preview` | Serve the production build |
+| `npm test` | Run the tests |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run the TypeScript compiler |
+
+Backend, run from `backend/`:
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Run the API locally with the Vercel CLI on port 3001 |
 | `npm test` | Run the tests |
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Run the TypeScript compiler |
