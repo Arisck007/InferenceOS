@@ -89,9 +89,18 @@ describe('history', () => {
     expect(body.closes.map(({ date }: { date: string }) => date)).toEqual(['2026-12-23', '2026-12-24'])
   })
 
+  it('returns several symbols in one request', async () => {
+    const { body } = await get(history, '/api/market/history?symbols=AAPL,VOO,NOPE&from=2026-12-23')
+    const single = await get(history, '/api/market/history?symbol=VOO&from=2026-12-23')
+    expect(body.histories.map(({ symbol }: { symbol: string }) => symbol)).toEqual(['AAPL', 'VOO'])
+    expect(body.histories[1].closes).toEqual(single.body.closes)
+    expect(body.unknownSymbols).toEqual(['NOPE'])
+  })
+
   it('explains a wrong symbol or range', async () => {
     const cases = [
       ['', 400],
+      ['?symbols=', 400],
       ['?symbol=NOPE', 404],
       ['?symbol=AAPL&from=2026-02-30', 400],
       ['?symbol=AAPL&from=2026-12-24&to=2026-12-01', 400],
