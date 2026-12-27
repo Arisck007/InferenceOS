@@ -34,3 +34,10 @@ export function dailyUsdIls(from: IsoDate, to: IsoDate, now: Date): DailyRate[] 
     .slice(Math.max(0, start))
     .map(({ date, units }) => ({ date, rate: formatUnits(units, RATE_DECIMALS) }))
 }
+
+/** The USD/ILS rate on a trading day, in 1/10,000 of a shekel. */
+export function usdIlsUnits(date: IsoDate): number {
+  const last = walkUntil(USD_ILS, date).at(-1)
+  if (last?.date !== date) throw new RangeError(`No USD/ILS rate on ${date}`)
+  return last.units
+}
