@@ -1,10 +1,13 @@
 import type { Currency } from '../../app/scope'
+import { withTransaction, type Transaction } from '../../engine/holdings'
 import type { Portfolio } from '../api'
 
 /** Fictional portfolios kept in memory, so tests never reach the database. */
 let portfolios: Portfolio[] = []
+let transactions: Transaction[] = []
 
 export function resetPortfolios() {
+  transactions = []
   portfolios = [
     { id: 'long-term', name: 'Long-term', accounts: [{ id: 'main', name: 'Main account', currency: 'USD' }] },
     { id: 'retirement', name: 'Retirement', accounts: [] },
@@ -27,9 +30,11 @@ export async function createAccount(portfolioId: string, name: string, currency:
 /** One deposit and two purchases, with round numbers that are easy to check by hand. */
 export async function getFromApi(path: string) {
   if (path === 'market/fx') return { rates: [{ date: '2026-12-24', rate: '4.0000' }] }
-  if (path === 'market/quotes?symbols=VOO,ADBE') {
+  if (path === 'instruments/search') return { instruments: [{ symbol: 'ADBE', name: 'Adobe Inc.' }, { symbol: 'VOO', name: 'Vanguard S&P 500 ETF' }] }
+  if (path.startsWith('market/quotes?symbols=')) {
     const asOf = '2026-12-24T18:00:00.000Z'
-    return { quotes: [{ symbol: 'VOO', price: '550.00', asOf }, { symbol: 'ADBE', price: '270.00', asOf }] }
+    const quotes = [{ symbol: 'VOO', price: '550.00', asOf }, { symbol: 'ADBE', price: '270.00', asOf }]
+    return { quotes: quotes.filter(({ symbol }) => path.includes(symbol)) }
   }
   if (path !== 'sample') throw new Error(`Unexpected request: ${path}`)
   const entry = { accountId: 'test', date: '2026-06-16', currency: 'USD' }
@@ -56,4 +61,16 @@ export async function deleteAccount(id: string) {
 
 export async function deletePortfolio(id: string) {
   portfolios = portfolios.filter((portfolio) => portfolio.id !== id)
+}
+
+export async function listTransactions() {
+  return structuredClone(transactions)
+}
+
+export async function saveTransaction(entry: Transaction) {
+  transactions = withTransaction(transactions, entry.id === '' ? { ...entry, id: `t${transactions.length}` } : entry)
+}
+
+export async function deleteTransaction(id: string) {
+  transactions = transactions.filter((entry) => entry.id !== id)
 }

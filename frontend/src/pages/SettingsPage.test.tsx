@@ -54,7 +54,7 @@ describe('Settings', () => {
     const card = await screen.findByRole('region', { name: 'Long-term' })
     await userEvent.selectOptions(screen.getByLabelText('Portfolio'), 'Long-term')
     await click('Delete Long-term', card)
-    expect(within(card).getByText(/Its accounts are deleted too/)).toBeInTheDocument()
+    expect(within(card).getByText(/Its accounts and all their transactions are deleted too/)).toBeInTheDocument()
     await click('Cancel', card)
     await click('Delete Long-term', card)
     await click('Delete portfolio', card)

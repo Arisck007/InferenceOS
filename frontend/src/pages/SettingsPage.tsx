@@ -78,7 +78,7 @@ function PortfolioCard({ portfolio }: { portfolio: Portfolio }) {
       <EditableItem
         kind="portfolio"
         name={portfolio.name}
-        deleteWarning="Its accounts are deleted too."
+        deleteWarning="Its accounts and all their transactions are deleted too."
         onRename={(name) => rename('portfolios', portfolio.id, name)}
         onDelete={remove}
       >
@@ -93,7 +93,7 @@ function PortfolioCard({ portfolio }: { portfolio: Portfolio }) {
               <EditableItem
                 kind="account"
                 name={account.name}
-                deleteWarning="The portfolio stays."
+                deleteWarning="All its transactions are deleted too; the portfolio stays."
                 onRename={(name) => rename('accounts', account.id, name)}
                 onDelete={() => deleteAccount(account.id)}
               >

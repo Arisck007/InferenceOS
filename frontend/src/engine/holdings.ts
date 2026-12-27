@@ -1,9 +1,9 @@
 import { Decimal } from 'decimal.js'
 
-type Currency = 'USD' | 'ILS'
+export type Currency = 'USD' | 'ILS'
 
 /** Ledger entries as the API sends them: money and prices are decimal strings. */
-export type Transaction = { id: string; accountId: string; date: string } & (
+export type Transaction = { id: string; accountId: string; date: string; notes?: string } & (
   | { type: 'BUY' | 'SELL'; symbol: string; shares: number; price: string; fees: string; currency: Currency }
   | { type: 'DEPOSIT' | 'WITHDRAWAL' | 'FEE'; amount: string; currency: Currency }
   | { type: 'DIVIDEND'; symbol: string; grossAmount: string; taxWithheld: string; currency: Currency }
@@ -69,6 +69,31 @@ export function replay(transactions: readonly Transaction[]): Ledger {
       cost: open.reduce((sum, lot) => sum.plus(lot.cost), new Decimal(0)),
     }))
   return { cash, positions }
+}
+
+/** Replays each account on its own, because a sale can only use shares held in the same account, then adds them up. */
+export function replayAccounts(transactions: readonly Transaction[]): Ledger {
+  const cash = { USD: new Decimal(0), ILS: new Decimal(0) }
+  const positions = new Map<string, Position>()
+  for (const accountId of new Set(transactions.map((entry) => entry.accountId))) {
+    const account = replay(transactions.filter((entry) => entry.accountId === accountId))
+    cash.USD = cash.USD.plus(account.cash.USD)
+    cash.ILS = cash.ILS.plus(account.cash.ILS)
+    for (const { symbol, shares, cost } of account.positions) {
+      const known = positions.get(symbol)
+      positions.set(symbol, { symbol, shares: shares + (known?.shares ?? 0), cost: cost.plus(known?.cost ?? 0) })
+    }
+  }
+  return { cash, positions: [...positions.values()] }
+}
+
+/** The ledger with a transaction added, or replaced if its id is known. Oldest first. */
+export function withTransaction(transactions: readonly Transaction[], changed: Transaction): Transaction[] {
+  const isKnown = transactions.some(({ id }) => id === changed.id)
+  const next = isKnown
+    ? transactions.map((entry) => (entry.id === changed.id ? changed : entry))
+    : [...transactions, changed]
+  return next.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
 }
 
 function sellOldest(symbol: string, lots: readonly Lot[], shares: number): Lot[] {

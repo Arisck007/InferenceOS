@@ -1,4 +1,6 @@
 import type { Currency } from '../app/scope'
+import type { Transaction } from '../engine/holdings'
+import { toRow, toTransaction, type TransactionRow } from './rows'
 import { supabase } from './supabase'
 
 export interface Account {
@@ -66,4 +68,31 @@ export async function deleteAccount(id: string): Promise<void> {
 export async function deletePortfolio(id: string): Promise<void> {
   if ((await supabase.from('accounts').delete().eq('portfolio_id', id)).error) throw new Error(DELETE_FAILED)
   if ((await supabase.from('portfolios').delete().eq('id', id)).error) throw new Error(DELETE_FAILED)
+}
+
+/** The user's whole ledger, in the order it is replayed: by date, then in the order of entry. */
+export async function listTransactions(): Promise<Transaction[]> {
+  const { data, error } = await supabase
+    .from('transactions')
+    // Amounts travel as text, so no precision is lost on the way.
+    .select(
+      'id, account_id, type, trade_date, currency, symbol, shares, price::text, fees::text, amount::text, tax_withheld::text, to_currency, to_amount::text, notes',
+    )
+    .order('trade_date')
+    .order('created_at')
+    .order('id')
+    .overrideTypes<TransactionRow[], { merge: false }>()
+  if (error) throw new Error('Your transactions could not be loaded.')
+  return data.map(toTransaction)
+}
+
+/** Adds a transaction with an empty id, or updates a saved one. */
+export async function saveTransaction(entry: Transaction): Promise<void> {
+  const row = toRow(entry)
+  const table = supabase.from('transactions')
+  check((await (entry.id === '' ? table.insert(row) : table.update(row).eq('id', entry.id))).error)
+}
+
+export async function deleteTransaction(id: string): Promise<void> {
+  if ((await supabase.from('transactions').delete().eq('id', id)).error) throw new Error(DELETE_FAILED)
 }
