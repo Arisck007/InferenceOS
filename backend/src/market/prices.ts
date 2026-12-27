@@ -75,6 +75,13 @@ export function quoteAt(symbol: string, now: Date): Quote {
   }
 }
 
+/** The closing price on a trading day, in cents. */
+export function closeCents(symbol: string, date: IsoDate): number {
+  const last = walkUntil(priceWalk(symbol), date).at(-1)
+  if (last?.date !== date) throw new RangeError(`${symbol} has no close on ${date}`)
+  return last.units
+}
+
 /** Final daily closes in a date range, oldest first. Today's close appears once the session ends. */
 export function dailyCloses(symbol: string, from: IsoDate, to: IsoDate, now: Date): DailyClose[] {
   const last = lastFinishedSession(now)
