@@ -2,12 +2,13 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
+import { fakeAuth } from '../test/fakeAuth'
 import { App } from './App'
 
 function renderAt(path = '/') {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <App />
+      <App authClient={fakeAuth({ signedIn: true })} />
     </MemoryRouter>,
   )
 }
