@@ -6,6 +6,7 @@ import type { Order, OrderStatus, Rung, SampleData, Transaction } from './types.
 
 const LONG_TERM = 'long-term-usd'
 const RETIREMENT = 'retirement-ils'
+const TEST = 'test-usd'
 
 const TRADE_FEE_CENTS = 1_00
 const FX_FEE_CENTS = 2_00
@@ -114,6 +115,37 @@ function transactions(): Transaction[] {
   ]
 }
 
+/** Percent of the starting $100,000 in each holding. The rest, and what whole shares leave over, stays in cash. */
+const TEST_ALLOCATION: readonly [symbol: string, percent: number][] = [
+  ['VOO', 18],
+  ['MSFT', 9],
+  ['AAPL', 8],
+  ['QQQ', 8],
+  ['GOOGL', 7],
+  ['NVDA', 7],
+  ['AMZN', 6],
+  ['META', 5],
+  ['V', 5],
+  ['COST', 4],
+  ['JNJ', 4],
+  ['JPM', 4],
+  ['LLY', 4],
+  ['SCHD', 4],
+  ['ADBE', 3],
+]
+
+/** Starts with $100,000 and buys whole shares of 15 holdings the next day. */
+function testPortfolio(): Transaction[] {
+  const bought: IsoDate = '2026-06-16'
+  return [
+    { id: 'p00', accountId: TEST, date: '2026-06-15', type: 'DEPOSIT', amount: '100000.00', currency: 'USD' },
+    ...TEST_ALLOCATION.map(([symbol, percent], index) => {
+      const shares = Math.floor((percent * 1_000_00) / closeCents(symbol, bought))
+      return trade(`p${String(index + 1).padStart(2, '0')}`, TEST, 'BUY', bought, symbol, shares)
+    }),
+  ]
+}
+
 /** The day the sample plan was written: its limit prices are set below that day's close. */
 const PLAN_DATE: IsoDate = '2026-12-18'
 
@@ -167,7 +199,7 @@ const rung = (
 ): Rung => ({ id, type, limitPrice, shares, fundingClass, enabled })
 
 /**
- * Sample data for testing and diagnostics only: two fictional portfolios, their
+ * Sample data for testing and diagnostics only: three fictional portfolios, their
  * ledger, orders in every section, and a buy ladder. It belongs to no user and is
  * never saved to an account. Only recorded facts are included; cash, holdings and
  * returns are always worked out from the transactions.
@@ -177,12 +209,14 @@ export function sampleData(): SampleData {
     portfolios: [
       { id: 'long-term', name: 'Long-term' },
       { id: 'retirement', name: 'Retirement' },
+      { id: 'test-100k', name: 'Test portfolio ($100K)' },
     ],
     accounts: [
       { id: LONG_TERM, portfolioId: 'long-term', name: 'Main account', currency: 'USD' },
       { id: RETIREMENT, portfolioId: 'retirement', name: 'Retirement account', currency: 'ILS' },
+      { id: TEST, portfolioId: 'test-100k', name: 'Test account', currency: 'USD' },
     ],
-    transactions: transactions(),
+    transactions: [...transactions(), ...testPortfolio()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
     orders: orders(),
     scenarioBooks: [
       {

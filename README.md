@@ -173,6 +173,8 @@ Hosting: two Vercel projects, frontend and backend, each with production and dev
 │   │   ├── auth/                                     # Session, sign-in rules and page protection
 │   │   ├── components/                               # Application shell and shared UI
 │   │   ├── data/                                     # Supabase client, reading and saving
+│   │   ├── engine/                                   # Holdings and cash worked out from transactions
+│   │   ├── lib/                                      # Number formatting
 │   │   ├── pages/                                    # One lazily loaded file per screen
 │   │   ├── styles/                                   # Tailwind entry point
 │   │   └── test/                                     # Test setup
@@ -201,9 +203,7 @@ Hosting: two Vercel projects, frontend and backend, each with production and dev
 
 ```
 frontend/src/
-├── engine/       # PURE financial logic: ledger, performance, scenario, orders, scanner, fx
-├── data/         # Supabase client, query hooks
-└── lib/          # formatting, dates, Zod schemas
+└── engine/       # the rest of the financial logic: performance, scenario, orders, scanner
 backend/api/       # the remaining endpoints: intraday prices, corporate actions, intelligence
 ```
 
