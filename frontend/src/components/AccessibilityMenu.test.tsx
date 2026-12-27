@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { App } from '../app/App'
+import { fakeAuth } from '../test/fakeAuth'
 import { STORAGE_KEY } from '../accessibility/settings'
 
 const root = () => document.documentElement
@@ -10,7 +11,7 @@ const root = () => document.documentElement
 function renderApp() {
   return render(
     <MemoryRouter>
-      <App />
+      <App authClient={fakeAuth({ signedIn: true })} />
     </MemoryRouter>,
   )
 }
