@@ -1,4 +1,5 @@
-import { lazy } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { lazy, useState } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { AccessibilityProvider } from '../accessibility/AccessibilityProvider'
 import { AuthProvider } from '../auth/AuthProvider'
@@ -48,11 +49,14 @@ export function App({ authClient }: { authClient: AuthClient }) {
   )
 }
 
-/** The selected portfolio and currency live here, so signing out clears them. */
+/** The user's data, portfolio and currency live here, so signing out clears them. */
 function SignedInApp() {
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 2 * 60_000 } } }))
   return (
-    <ScopeProvider>
-      <AppLayout />
-    </ScopeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ScopeProvider>
+        <AppLayout />
+      </ScopeProvider>
+    </QueryClientProvider>
   )
 }
