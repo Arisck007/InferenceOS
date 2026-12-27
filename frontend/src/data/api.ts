@@ -40,3 +40,13 @@ export async function createPortfolio(name: string): Promise<void> {
 export async function createAccount(portfolioId: string, name: string, currency: Currency): Promise<void> {
   check((await supabase.from('accounts').insert({ portfolio_id: portfolioId, name, currency })).error)
 }
+
+/** Reads from the backend API with the user's access token. */
+export async function getFromApi<T>(path: string): Promise<T> {
+  const { data } = await supabase.auth.getSession()
+  const response = await fetch(`${import.meta.env.VITE_API_URL}/api/${path}`, {
+    headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}` },
+  })
+  if (!response.ok) throw new Error(`The API answered ${response.status}`)
+  return (await response.json()) as T
+}
