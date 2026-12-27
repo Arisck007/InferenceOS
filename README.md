@@ -182,11 +182,13 @@ Hosting: two Vercel projects, frontend and backend, each with production and dev
 │   ├── vite.config.ts
 │   └── package.json
 └── backend/                                          # API → Vercel project inferenceos-backend
-    ├── api/
-    │   └── health.ts                                 # GET /api/health
-    ├── src/                                          # CORS, deployment details, health report
+    ├── api/                                          # One file per endpoint: health, sample, market/, instruments/
+    ├── src/
+    │   ├── market/                                   # Market calendar, mock prices, USD/ILS and companies
+    │   ├── sample/                                   # Fictional portfolios for testing and diagnostics
+    │   └── *.ts                                      # CORS, sign-in check, errors, query parameters, health
     ├── test/                                         # Endpoint tests
-    ├── .env.example                                  # Allowed frontend origins
+    ├── .env.example                                  # Variable names and the local frontend origin
     ├── package.json
     └── supabase/
         └── config.jsonc                              # Local Supabase stack configuration
@@ -199,7 +201,7 @@ frontend/src/
 ├── engine/       # PURE financial logic: ledger, performance, scenario, orders, scanner, fx
 ├── data/         # Supabase client, query hooks
 └── lib/          # formatting, dates, Zod schemas
-backend/api/       # the 14 endpoints: market data, instruments, corporate actions, intelligence
+backend/api/       # the remaining endpoints: intraday prices, corporate actions, intelligence
 backend/supabase/
 ├── migrations/   # every schema change, versioned
 └── tests/        # RLS coverage and two-user isolation
@@ -259,7 +261,21 @@ npm install
 npm run dev
 ```
 
-The API runs at `http://localhost:3001` (for example `/api/health`). It uses the Vercel CLI, which asks to link the folder to the backend project the first time.
+The API runs at `http://localhost:3001` (for example `/api/health`). The other endpoints also need the Supabase URL and anon key, listed in `backend/.env.example`. It uses the Vercel CLI, which asks to link the folder to the backend project the first time.
+
+### API endpoints
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/health` | Status and deployed version; the only public endpoint |
+| `GET /api/market/quotes?symbols=AAPL,VOO` | Current price of up to 50 symbols, with its "as of" time |
+| `GET /api/market/history?symbol=AAPL&from=…&to=…` | Daily closes |
+| `GET /api/market/fx?from=…&to=…` | Daily USD/ILS rates; the latest one without a range |
+| `GET /api/instruments/search?q=micro` | Instruments by symbol or name |
+| `GET /api/instruments/profile?symbol=AAPL` | Description and key figures |
+| `GET /api/sample` | Fictional portfolios, transactions, orders and buy ladders |
+
+Every endpoint except health needs a signed-in user's access token in the `Authorization: Bearer` header. **All market and sample data is invented, for testing and diagnostics only**, and each response says so.
 
 ### Scripts
 
