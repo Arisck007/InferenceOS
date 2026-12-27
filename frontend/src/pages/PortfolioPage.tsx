@@ -2,6 +2,7 @@ import type { Decimal } from 'decimal.js'
 import { PieChart } from 'lucide-react'
 import { useScope } from '../app/scope'
 import { ButtonLink } from '../components/ButtonLink'
+import { CashWarning } from '../components/CashWarning'
 import { EmptyState } from '../components/EmptyState'
 import { LoadProblem } from '../components/LoadProblem'
 import { PageHeader } from '../components/PageHeader'
@@ -9,7 +10,7 @@ import { PageSkeleton } from '../components/PageSkeleton'
 import { useLedger } from '../data/ledger'
 import { useMarket } from '../data/market'
 import { replayAccounts, valuate } from '../engine/holdings'
-import { formatMoney, formatPercent } from '../lib/format'
+import { formatMoney, formatPercent, profitColor } from '../lib/format'
 
 export default function PortfolioPage() {
   return (
@@ -19,8 +20,6 @@ export default function PortfolioPage() {
     </>
   )
 }
-
-const profitColor = (value: Decimal) => (value.isNegative() ? 'text-loss' : 'text-profit')
 
 function Holdings() {
   const { portfolioId, currency } = useScope()
@@ -51,7 +50,6 @@ function Holdings() {
   const valuation = valuate(replayed, prices, usdIls)
   const money = (usd: Decimal, showPlus = false) =>
     formatMoney(currency === 'ILS' ? usd.times(usdIls) : usd, currency, showPlus)
-  const isOverspent = cash.USD.isNegative() || cash.ILS.isNegative()
   const summary = [
     { label: 'Net liquidity', value: money(valuation.netLiquidity) },
     { label: 'Invested', value: money(valuation.invested) },
@@ -65,11 +63,7 @@ function Holdings() {
         {ledger.isTest ? 'Invented data for testing and diagnostics.' : 'Your transactions, valued at mock prices.'}
         {asOf && ` Prices as of ${new Date(asOf).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}.`}
       </p>
-      {isOverspent && (
-        <p role="status" className="mb-4 rounded-control border border-warning bg-warning/10 px-3 py-2.5">
-          Cash is below zero. A deposit or a currency conversion may be missing from your transactions.
-        </p>
-      )}
+      <CashWarning cash={cash} />
       <dl className="mb-6 grid grid-cols-4 gap-4">
         {summary.map(({ label, value, color }) => (
           <div key={label} className="rounded-card border border-line bg-card px-5 py-4">

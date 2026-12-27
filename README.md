@@ -67,7 +67,7 @@ Many are Israeli residents investing in US markets (often through Interactive Br
 | 6. Development | 13–15 | ⏳ Planned |
 | 7. Deployment | 16–18 | ⏳ Planned |
 
-Sign-in, portfolios and accounts, the transaction ledger and the Portfolio screen work. The other screens are still empty, and the usage examples below describe the planned features.
+Sign-in, portfolios and accounts, the transaction ledger, the Dashboard and the Portfolio screen work. The other screens are still empty, and the usage examples below describe the planned features.
 
 ---
 
@@ -269,7 +269,7 @@ The API runs at `http://localhost:3001` (for example `/api/health`). The other e
 |---|---|
 | `GET /api/health` | Status and deployed version; the only public endpoint |
 | `GET /api/market/quotes?symbols=AAPL,VOO` | Current price of up to 50 symbols, with its "as of" time |
-| `GET /api/market/history?symbol=AAPL&from=…&to=…` | Daily closes |
+| `GET /api/market/history?symbol=AAPL&from=…&to=…` | Daily closes; `symbols=AAPL,VOO` returns several at once |
 | `GET /api/market/fx?from=…&to=…` | Daily USD/ILS rates; the latest one without a range |
 | `GET /api/instruments/search?q=micro` | Instruments by symbol or name |
 | `GET /api/instruments/profile?symbol=AAPL` | Description and key figures |

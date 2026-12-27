@@ -61,3 +61,15 @@ Technical decisions made after Product Specification v0.2, newest first.
 **Decision:** Money, prices and share counts are calculated with `decimal.js`.
 
 **Rationale:** Binary floating-point numbers cannot represent most decimal amounts exactly, and rounding errors add up across a ledger.
+
+## 2026-12-27: Deposits and withdrawals in the daily return
+
+**Decision:** The time-weighted return uses one valuation per day. A deposit counts from the start of its day, and a withdrawal leaves at the end of its day.
+
+**Rationale:** Neither changes the return, and the result stays correct when a deposit is invested, or a whole portfolio is sold and withdrawn, on the same day.
+
+## 2026-12-27: Exchange rate for past values
+
+**Decision:** Past values in shekels use the USD/ILS rate of each day, not the current rate.
+
+**Rationale:** The chart shows what the portfolio was worth on that day. The return in shekels therefore includes the change in the exchange rate and can differ from the return in dollars.

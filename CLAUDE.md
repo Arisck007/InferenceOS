@@ -212,7 +212,7 @@ All of this lives in `frontend/src/engine/` *(planned)* as pure functions with e
 - A price counts as **current only if its trade is from today** (US market calendar). Otherwise show the last-session value, its "as of" time and a stale badge.
 - Refresh held symbols every 2 minutes during US regular hours (9:30–16:00 America/New_York, trading days only).
 - **USD/ILS:** one global toggle converts every value on every screen with the daily rate from `fx_rates_daily`. Every displayed value carries its currency symbol.
-- Historical series in ILS: see §15 (rate per date vs. today's rate is an open decision).
+- Historical series in ILS use the rate of each date ([docs/decisions.md](docs/decisions.md)).
 
 ### 5.5 Scenario Book math
 
@@ -590,8 +590,8 @@ Found while reviewing spec v0.2. **Do not resolve these silently in code.** Ask 
 6. **Waterfall order within a funding class** (deepest rung first? newest first? user priority?) is unspecified.
 7. **"Fixed cash amount per event"** rung sizing is not defined.
 8. **External Funding inside Available Funding** lets a ladder look "funded" with money not yet deposited. Proposed: show funded-by-cash and funded-by-planned-deposits separately.
-9. **TWR flow timing** (flows at start or end of day) is not specified.
-10. **ILS history:** historical values in ILS should use each date's USD/ILS rate, not today's rate. The spec only says "daily rate".
+9. **TWR flow timing.** *Decided:* deposits count from the start of their day, withdrawals leave at its end ([docs/decisions.md](docs/decisions.md)).
+10. **ILS history.** *Decided:* past values use the USD/ILS rate of each day ([docs/decisions.md](docs/decisions.md)).
 11. **Withholding default:** 25% assumes a W-8BEN is on file; without it US withholding is 30%. Consider a per-account default.
 12. **Zone definitions:** default thresholds and the order of "Near MA" vs. "Below MA" are not given.
 13. **Missing transaction types** a real IBKR statement contains: interest, transfers between accounts, spin-offs and other non-split corporate actions.
