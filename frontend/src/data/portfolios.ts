@@ -24,3 +24,12 @@ export function useCreateAccount(portfolioId: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   })
 }
+
+/** Runs a rename or a delete, then loads the portfolios again. */
+export function usePortfolioChange() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (change: () => Promise<void>) => change(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+  })
+}

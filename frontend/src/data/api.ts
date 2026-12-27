@@ -14,6 +14,7 @@ export interface Portfolio {
 }
 
 const UNIQUE_VIOLATION = '23505'
+const DELETE_FAILED = 'This could not be deleted. Try again.'
 
 function check(error: { code: string } | null) {
   if (!error) return
@@ -49,4 +50,20 @@ export async function getFromApi<T>(path: string): Promise<T> {
   })
   if (!response.ok) throw new Error(`The API answered ${response.status}`)
   return (await response.json()) as T
+}
+
+export type NamedTable = 'portfolios' | 'accounts'
+
+export async function rename(table: NamedTable, id: string, name: string): Promise<void> {
+  check((await supabase.from(table).update({ name }).eq('id', id)).error)
+}
+
+export async function deleteAccount(id: string): Promise<void> {
+  if ((await supabase.from('accounts').delete().eq('id', id)).error) throw new Error(DELETE_FAILED)
+}
+
+/** Deletes the accounts first: the database refuses to delete a portfolio that still has any. */
+export async function deletePortfolio(id: string): Promise<void> {
+  if ((await supabase.from('accounts').delete().eq('portfolio_id', id)).error) throw new Error(DELETE_FAILED)
+  if ((await supabase.from('portfolios').delete().eq('id', id)).error) throw new Error(DELETE_FAILED)
 }
