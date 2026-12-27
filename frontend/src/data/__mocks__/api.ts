@@ -43,3 +43,17 @@ export async function getFromApi(path: string) {
     ],
   }
 }
+
+export async function rename(table: 'portfolios' | 'accounts', id: string, name: string) {
+  const items = table === 'portfolios' ? portfolios : portfolios.flatMap(({ accounts }) => accounts)
+  const item = items.find((candidate) => candidate.id === id)
+  if (item) item.name = name
+}
+
+export async function deleteAccount(id: string) {
+  for (const portfolio of portfolios) portfolio.accounts = portfolio.accounts.filter((account) => account.id !== id)
+}
+
+export async function deletePortfolio(id: string) {
+  portfolios = portfolios.filter((portfolio) => portfolio.id !== id)
+}

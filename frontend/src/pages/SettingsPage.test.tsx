@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
@@ -32,8 +32,43 @@ describe('Settings', () => {
     await userEvent.type(within(retirement).getByLabelText('Account name'), 'Pension')
     await userEvent.selectOptions(within(retirement).getByLabelText('Currency'), 'ILS')
     await click('Add account', retirement)
-    expect(await within(retirement).findByRole('listitem')).toHaveTextContent('PensionILS')
+    expect(await within(retirement).findByRole('listitem')).toHaveTextContent('Pension ILS')
     expect(within(screen.getByRole('region', { name: 'Long-term' })).queryByText('Pension')).not.toBeInTheDocument()
+  })
+
+  it('renames a portfolio, also in the top bar', async () => {
+    openSettings()
+    const card = await screen.findByRole('region', { name: 'Retirement' })
+    await click('Rename Retirement', card)
+    const name = within(card).getByLabelText('New portfolio name')
+    expect(name).toHaveValue('Retirement')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Pension')
+    await click('Save name', card)
+    expect(await screen.findByRole('region', { name: 'Pension' })).toBeInTheDocument()
+    expect(within(screen.getByLabelText('Portfolio')).queryByRole('option', { name: 'Retirement' })).not.toBeInTheDocument()
+  })
+
+  it('deletes the selected portfolio only after confirming, then shows the Total view', async () => {
+    openSettings()
+    const card = await screen.findByRole('region', { name: 'Long-term' })
+    await userEvent.selectOptions(screen.getByLabelText('Portfolio'), 'Long-term')
+    await click('Delete Long-term', card)
+    expect(within(card).getByText(/Its accounts are deleted too/)).toBeInTheDocument()
+    await click('Cancel', card)
+    await click('Delete Long-term', card)
+    await click('Delete portfolio', card)
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Long-term' })).not.toBeInTheDocument())
+    expect(screen.getByRole('region', { name: 'Retirement' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Portfolio')).toHaveDisplayValue('Total (All)')
+  })
+
+  it('deletes one account and keeps its portfolio', async () => {
+    openSettings()
+    const card = await screen.findByRole('region', { name: 'Long-term' })
+    await click('Delete Main account', card)
+    await click('Delete account', card)
+    expect(await within(card).findByText('No accounts yet.')).toBeInTheDocument()
   })
 
   it('refuses a short name and explains a repeated one', async () => {
