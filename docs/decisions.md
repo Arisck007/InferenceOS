@@ -2,6 +2,18 @@
 
 Technical decisions made after Product Specification v0.2, newest first.
 
+## 2026-12-27: Mock data for testing and diagnostics
+
+**Decision:** The backend generates its market data and a fictional investor from code. The data exists for testing and diagnostics: it is never presented as real, never saved to a user's account, and every API response that contains it carries `source: "mock"` and a notice. Company names are real; prices, key figures, exchange rates, portfolios and orders are invented.
+
+**Rationale:** Every screen and calculation can be checked before the database exists. The same input always gives the same values, so a wrong number can be reproduced and traced. The label keeps invented data from passing for real data.
+
+## 2026-12-27: Access tokens checked by Supabase Auth
+
+**Decision:** Every endpoint except `/api/health` sends the caller's access token to Supabase Auth before doing anything else. If the token cannot be checked, the request is refused.
+
+**Rationale:** Supabase also refuses tokens of users who were deleted, which a local signature check would miss. The cost is one extra request per call.
+
 ## 2026-12-20: Backend API on Vercel Functions
 
 **Decision:** Server code runs as a TypeScript API in `backend/api/`, deployed as Vercel Functions in its own Vercel project with `backend` as the root directory. This replaces the Supabase Edge Functions in spec v0.2. Supabase remains the database and the authentication service. The frontend and the backend are two Vercel projects built from the same repository, and each has production deployments from `main` and preview deployments from `dev` and feature branches.

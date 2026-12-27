@@ -365,8 +365,8 @@ The repository has two parts, each deployed as its own Vercel project: `frontend
 │   ├── vercel.json               # serves index.html for every route
 │   └── .env.example              # public vars only (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
 └── backend/                      # API → its own Vercel project (root directory: backend)
-    ├── api/                      # Vercel Functions, one file per endpoint (health.ts today)
-    ├── src/                      # shared server code: CORS, environment, mock data module (planned)
+    ├── api/                      # Vercel Functions, one file per endpoint (health, sample, market/, instruments/)
+    ├── src/                      # shared server code: CORS, environment, sign-in check, market/ and sample/ (mock data)
     ├── package.json
     └── supabase/
         ├── config.jsonc          # local Supabase stack configuration
@@ -422,7 +422,7 @@ Before calling any task done: tests, lint and type-check must pass.
 
 - Client (`VITE_*`, public): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 - Client (`VITE_*`, public): `VITE_API_URL`, the backend address for the environment.
-- Backend only (set in the backend Vercel project, never in the frontend): `SUPABASE_SERVICE_ROLE_KEY` when an endpoint first needs it; `ALLOWED_ORIGINS`, the frontend origins allowed by CORS.
+- Backend only (set in the backend Vercel project, never in the frontend): `SUPABASE_SERVICE_ROLE_KEY` when an endpoint first needs it; `ALLOWED_ORIGINS`, the frontend origins allowed by CORS; `SUPABASE_URL` and `SUPABASE_ANON_KEY` (public values), used to check access tokens.
 - Never commit `.env`. Keep `frontend/.env.example` up to date with names only, no values. Local values live in `frontend/.env.local`.
 - **Two environments:** `main` is production (the production deployments of both Vercel projects). `dev` and feature branches are development (their preview deployments; `dev` has a stable branch address in each project). Vercel holds each environment's variables, and the frontend's `VITE_API_URL` points at the backend of the same environment.
 - **Databases:** each environment gets its own Supabase project. Until the development project exists, previews use the production project, which holds only mock data.
