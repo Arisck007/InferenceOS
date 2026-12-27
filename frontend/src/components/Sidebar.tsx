@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router-dom'
 import { navigation } from '../app/navigation'
+import { AccountMenu } from './AccountMenu'
 
 export function Sidebar() {
   return (
-    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-sidebar px-4 py-5">
+    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col overflow-y-auto bg-sidebar px-4 py-5">
       <p className="font-heading text-lg font-semibold">InferenceOS</p>
       <p className="mb-6 text-xs text-secondary">From data to decisions</p>
       <nav aria-label="Main" className="space-y-5">
@@ -32,6 +33,7 @@ export function Sidebar() {
           </div>
         ))}
       </nav>
+      <AccountMenu />
     </aside>
   )
 }

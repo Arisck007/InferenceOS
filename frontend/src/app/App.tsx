@@ -1,7 +1,11 @@
 import { lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { AccessibilityProvider } from '../accessibility/AccessibilityProvider'
+import { AuthProvider } from '../auth/AuthProvider'
+import type { AuthClient } from '../auth/context'
+import { RequireStatus } from '../auth/RequireStatus'
 import { AppLayout } from '../components/AppLayout'
+import { AuthLayout } from '../components/AuthLayout'
 import { ScopeProvider } from './ScopeProvider'
 
 const DashboardPage = lazy(() => import('../pages/DashboardPage'))
@@ -11,25 +15,44 @@ const ScenarioBookPage = lazy(() => import('../pages/ScenarioBookPage'))
 const OrdersPage = lazy(() => import('../pages/OrdersPage'))
 const ScannerPage = lazy(() => import('../pages/ScannerPage'))
 const SettingsPage = lazy(() => import('../pages/SettingsPage'))
+const SignInPage = lazy(() => import('../pages/SignInPage'))
+const CreateAccountPage = lazy(() => import('../pages/CreateAccountPage'))
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'))
 
-export function App() {
+export function App({ authClient }: { authClient: AuthClient }) {
   return (
     <AccessibilityProvider>
-      <ScopeProvider>
+      <AuthProvider client={authClient}>
         <Routes>
-          <Route element={<AppLayout />}>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/portfolio" element={<PortfolioPage />} />
-            <Route path="/transactions" element={<TransactionsPage />} />
-            <Route path="/scenario-book" element={<ScenarioBookPage />} />
-            <Route path="/orders" element={<OrdersPage />} />
-            <Route path="/scanner" element={<ScannerPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<NotFoundPage />} />
+          <Route element={<AuthLayout />}>
+            <Route element={<RequireStatus status="signed-out" />}>
+              <Route path="/sign-in" element={<SignInPage />} />
+              <Route path="/create-account" element={<CreateAccountPage />} />
+            </Route>
+          </Route>
+          <Route element={<RequireStatus status="signed-in" />}>
+            <Route element={<SignedInApp />}>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/portfolio" element={<PortfolioPage />} />
+              <Route path="/transactions" element={<TransactionsPage />} />
+              <Route path="/scenario-book" element={<ScenarioBookPage />} />
+              <Route path="/orders" element={<OrdersPage />} />
+              <Route path="/scanner" element={<ScannerPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
           </Route>
         </Routes>
-      </ScopeProvider>
+      </AuthProvider>
     </AccessibilityProvider>
+  )
+}
+
+/** The selected portfolio and currency live here, so signing out clears them. */
+function SignedInApp() {
+  return (
+    <ScopeProvider>
+      <AppLayout />
+    </ScopeProvider>
   )
 }
