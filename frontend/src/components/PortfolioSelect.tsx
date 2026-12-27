@@ -1,9 +1,10 @@
 import { ALL_PORTFOLIOS, useScope } from '../app/scope'
-import { portfolios } from '../mock/portfolios'
+import { usePortfolios } from '../data/portfolios'
 
 /** Portfolio selector shared by the top bar and the portfolio prompt. */
 export function PortfolioSelect({ label }: { label: string }) {
   const { portfolioId, setPortfolioId } = useScope()
+  const { data: portfolios = [] } = usePortfolios()
 
   return (
     <select

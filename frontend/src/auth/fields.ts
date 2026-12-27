@@ -11,6 +11,10 @@ function check(schema: z.ZodType) {
 }
 
 export const rules = {
+  name: {
+    setValueAs: (value: string) => value.trim(),
+    validate: check(z.string().min(2, 'Name too short').max(60, 'Name too long')),
+  },
   email: { setValueAs: (value: string) => value.trim(), validate: check(z.email('Enter an email address, for example name@example.com.')) },
   existingPassword: { validate: check(z.string().min(1, 'Enter your password.')) },
   newPassword: { validate: check(z.string().min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters.`)) },

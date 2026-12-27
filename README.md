@@ -62,7 +62,7 @@ Many are Israeli residents investing in US markets (often through Interactive Br
 | 1. Discovery | 1–3 | ✅ Done: [Product Specification v0.2](InferenceOS%20-%20Product%20Specification%20%28v0.2%29.docx) |
 | 2. Design | 4–5 | 🟡 In progress: Google Stitch screens, [design system](docs/design/DESIGN.md) |
 | 3. Architecture | 6–7 | 🟡 Defined in the spec and [CLAUDE.md](CLAUDE.md), not built yet |
-| 4. Setup | 8–9 | 🟡 Application shell, tests and tooling in place; database not started |
+| 4. Setup | 8–9 | 🟡 Application shell, sign-in, first database tables, tests and tooling in place |
 | 5. AI Integration | 10–12 | ⏳ Planned |
 | 6. Development | 13–15 | ⏳ Planned |
 | 7. Deployment | 16–18 | ⏳ Planned |
@@ -170,8 +170,9 @@ Hosting: two Vercel projects, frontend and backend, each with production and dev
 │   ├── src/
 │   │   ├── accessibility/                            # Accessibility settings, storage and provider
 │   │   ├── app/                                      # Routes, navigation and the portfolio and currency scope
+│   │   ├── auth/                                     # Session, sign-in rules and page protection
 │   │   ├── components/                               # Application shell and shared UI
-│   │   ├── mock/                                     # Mock data
+│   │   ├── data/                                     # Supabase client, reading and saving
 │   │   ├── pages/                                    # One lazily loaded file per screen
 │   │   ├── styles/                                   # Tailwind entry point
 │   │   └── test/                                     # Test setup
@@ -191,7 +192,9 @@ Hosting: two Vercel projects, frontend and backend, each with production and dev
     ├── .env.example                                  # Variable names and the local frontend origin
     ├── package.json
     └── supabase/
-        └── config.jsonc                              # Local Supabase stack configuration
+        ├── config.jsonc                              # Local Supabase stack configuration
+        ├── migrations/                               # Every schema change, versioned
+        └── tests/                                    # Check that users never reach each other's data
 ```
 
 **Planned** (see [CLAUDE.md §8](CLAUDE.md)):
@@ -202,9 +205,6 @@ frontend/src/
 ├── data/         # Supabase client, query hooks
 └── lib/          # formatting, dates, Zod schemas
 backend/api/       # the remaining endpoints: intraday prices, corporate actions, intelligence
-backend/supabase/
-├── migrations/   # every schema change, versioned
-└── tests/        # RLS coverage and two-user isolation
 ```
 
 ### Environments
