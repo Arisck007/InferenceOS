@@ -1,10 +1,11 @@
 import { useForm } from 'react-hook-form'
 import { rules } from '../auth/fields'
-import type { Currency } from '../app/scope'
+import { ALL_PORTFOLIOS, useScope, type Currency } from '../app/scope'
+import { EditableItem } from '../components/EditableItem'
 import { FormProblem, SubmitButton, TextField } from '../components/form'
 import { PageHeader } from '../components/PageHeader'
 import { PageSkeleton } from '../components/PageSkeleton'
-import type { Portfolio } from '../data/api'
+import { deleteAccount, deletePortfolio, rename, type Portfolio } from '../data/api'
 import { useCreateAccount, useCreatePortfolio, usePortfolios } from '../data/portfolios'
 
 export default function SettingsPage() {
@@ -60,23 +61,44 @@ function NewPortfolio({ isFirst }: { isFirst: boolean }) {
 }
 
 function PortfolioCard({ portfolio }: { portfolio: Portfolio }) {
+  const { portfolioId, setPortfolioId } = useScope()
   const create = useCreateAccount(portfolio.id)
   const { register, handleSubmit, reset, formState } = useForm({
     defaultValues: { name: '', currency: 'USD' as Currency },
   })
   const submit = handleSubmit((values) => create.mutate(values, { onSuccess: () => reset() }))
 
+  async function remove() {
+    await deletePortfolio(portfolio.id)
+    if (portfolioId === portfolio.id) setPortfolioId(ALL_PORTFOLIOS)
+  }
+
   return (
     <section aria-label={portfolio.name} className={card}>
-      <h2 className="font-heading text-lg font-medium">{portfolio.name}</h2>
+      <EditableItem
+        kind="portfolio"
+        name={portfolio.name}
+        deleteWarning="Its accounts are deleted too."
+        onRename={(name) => rename('portfolios', portfolio.id, name)}
+        onDelete={remove}
+      >
+        <h2 className="font-heading text-lg font-medium">{portfolio.name}</h2>
+      </EditableItem>
       {portfolio.accounts.length === 0 ? (
         <p className="mt-2 text-secondary">No accounts yet.</p>
       ) : (
         <ul className="mt-3 divide-y divide-line">
           {portfolio.accounts.map((account) => (
-            <li key={account.id} className="flex justify-between gap-4 py-2.5">
-              <span className="min-w-0 break-words">{account.name}</span>
-              <span className="font-mono text-secondary">{account.currency}</span>
+            <li key={account.id} className="py-2">
+              <EditableItem
+                kind="account"
+                name={account.name}
+                deleteWarning="The portfolio stays."
+                onRename={(name) => rename('accounts', account.id, name)}
+                onDelete={() => deleteAccount(account.id)}
+              >
+                {account.name} <span className="ml-2 font-mono text-secondary">{account.currency}</span>
+              </EditableItem>
             </li>
           ))}
         </ul>
