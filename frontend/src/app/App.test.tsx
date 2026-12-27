@@ -64,6 +64,7 @@ describe('top bar', () => {
 
   it('keeps the selected portfolio when the screen changes', async () => {
     renderAt()
+    await screen.findByRole('option', { name: 'Long-term' })
     await userEvent.selectOptions(screen.getByLabelText('Portfolio'), 'Long-term')
     await userEvent.click(screen.getByRole('link', { name: 'Scanner' }))
     await screen.findByRole('heading', { level: 1, name: 'Scanner' })
@@ -75,6 +76,7 @@ describe('Scenario Book scope', () => {
   it('asks for one portfolio in the Total view and opens after choosing', async () => {
     renderAt('/scenario-book')
     expect(await screen.findByText('Scenario Book works on one portfolio at a time.')).toBeInTheDocument()
+    await screen.findAllByRole('option', { name: 'Retirement' })
     await userEvent.selectOptions(screen.getByLabelText('Choose a portfolio'), 'Retirement')
     expect(screen.getByText('No buy ladders yet.')).toBeInTheDocument()
     expect(screen.getByLabelText('Portfolio')).toHaveDisplayValue('Retirement')
