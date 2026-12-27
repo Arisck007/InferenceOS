@@ -2,13 +2,13 @@ import { LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../auth/context'
 
-/** Who is signed in, with a way out, at the bottom of the sidebar. */
+/** Who is signed in, with a way out. The space below keeps it clear of the accessibility button. */
 export function AccountMenu() {
   const { email, signOut } = useAuth()
   const [problem, setProblem] = useState<string | null>(null)
 
   return (
-    <div className="mt-auto border-t border-line pt-4">
+    <div className="mt-auto border-t border-line pb-20 pt-4">
       {email && (
         <p title={email} className="truncate px-3 text-xs text-secondary">
           {email}
