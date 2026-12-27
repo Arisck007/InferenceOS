@@ -92,6 +92,19 @@ describe('sample ledger', () => {
   })
 })
 
+describe('test portfolio', () => {
+  it('spends most of $100,000 on 15 holdings and keeps some cash', () => {
+    const entries = data.transactions.filter(({ accountId }) => accountId === 'test-usd')
+    const buys = entries.flatMap((entry) => (entry.type === 'BUY' ? [entry] : []))
+    expect(new Set(buys.map(({ symbol }) => symbol)).size).toBe(15)
+    expect(buys.every(({ shares }) => shares > 0)).toBe(true)
+    const cash = entries.flatMap(cashChanges).reduce((sum, [, change]) => sum + change, 0)
+    // The planned 4,000 less 15 fees of 1.00, plus what whole shares leave unspent
+    expect(cash).toBeGreaterThanOrEqual(3_985_00)
+    expect(cash).toBeLessThan(8_000_00)
+  })
+})
+
 describe('sample orders', () => {
   it('books exactly the filled shares, at the limit price or better', () => {
     for (const order of data.orders) {
