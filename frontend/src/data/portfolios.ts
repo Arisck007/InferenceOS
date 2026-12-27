@@ -25,11 +25,11 @@ export function useCreateAccount(portfolioId: string) {
   })
 }
 
-/** Runs a rename or a delete, then loads the portfolios again. */
-export function usePortfolioChange() {
+/** Runs a change, then loads everything again: deleting an account also removes its transactions. */
+export function useChange() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (change: () => Promise<void>) => change(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSuccess: () => queryClient.invalidateQueries(),
   })
 }

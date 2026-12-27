@@ -2,7 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { rules } from '../auth/fields'
-import { usePortfolioChange } from '../data/portfolios'
+import { useChange } from '../data/portfolios'
 import { FormProblem, TextField } from './form'
 
 interface EditableItemProps {
@@ -22,7 +22,7 @@ const iconButton = 'rounded-control p-2 text-secondary hover:bg-hover hover:text
 /** One row that can be renamed in place, or deleted after a confirmation. */
 export function EditableItem({ kind, name, deleteWarning, onRename, onDelete, children }: EditableItemProps) {
   const [mode, setMode] = useState<'view' | 'rename' | 'delete'>('view')
-  const change = usePortfolioChange()
+  const change = useChange()
   const { register, handleSubmit, reset, formState } = useForm({ defaultValues: { name } })
   const problem = <FormProblem>{change.error?.message ?? null}</FormProblem>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { replay, valuate, type Transaction } from './holdings'
+import { replay, replayAccounts, valuate, withTransaction, type Transaction } from './holdings'
 
 const base = { id: 'x', accountId: 'a', date: '2026-01-05' }
 const deposit = (amount: string): Transaction => ({ ...base, type: 'DEPOSIT', amount, currency: 'USD' })
@@ -36,6 +36,32 @@ describe('replay', () => {
     ])
     expect(cash.ILS.toFixed(2)).toBe('700.00')
     expect(cash.USD.toFixed(2)).toBe('730.00') // 800 + 31.12 − 1.12 − 100
+  })
+})
+
+describe('replayAccounts', () => {
+  it('adds up accounts, but never sells shares held in another one', () => {
+    const elsewhere = { accountId: 'b' }
+    const { cash, positions } = replayAccounts([
+      trade('BUY', 10, '100.00'),
+      { ...trade('BUY', 5, '200.00'), ...elsewhere },
+    ])
+    expect(positions).toHaveLength(1)
+    expect(positions[0]?.shares).toBe(15)
+    expect(positions[0]?.cost.toFixed(2)).toBe('2002.00') // 1,001 + 1,001
+    expect(cash.USD.toFixed(2)).toBe('-2002.00')
+    expect(() => replayAccounts([trade('BUY', 10, '100.00'), { ...trade('SELL', 1, '100.00'), ...elsewhere }])).toThrow()
+  })
+})
+
+describe('withTransaction', () => {
+  const on = (id: string, date: string): Transaction => ({ ...deposit('1.00'), id, date })
+  const ids = (entries: Transaction[]) => entries.map(({ id }) => id)
+
+  it('adds by date, after entries of the same day, and replaces a known one', () => {
+    const ledger = [on('1', '2026-01-05'), on('2', '2026-01-07')]
+    expect(ids(withTransaction(ledger, on('3', '2026-01-05')))).toEqual(['1', '3', '2'])
+    expect(ids(withTransaction(ledger, on('1', '2026-01-09')))).toEqual(['2', '1'])
   })
 })
 

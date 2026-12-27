@@ -67,7 +67,7 @@ Many are Israeli residents investing in US markets (often through Interactive Br
 | 6. Development | 13–15 | ⏳ Planned |
 | 7. Deployment | 16–18 | ⏳ Planned |
 
-The application shell runs locally: navigation, the portfolio selector, the currency switch and empty screens. The usage examples below describe the planned features.
+Sign-in, portfolios and accounts, the transaction ledger and the Portfolio screen work. The other screens are still empty, and the usage examples below describe the planned features.
 
 ---
 

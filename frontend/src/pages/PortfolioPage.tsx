@@ -1,60 +1,57 @@
 import type { Decimal } from 'decimal.js'
 import { PieChart } from 'lucide-react'
-import { useMemo } from 'react'
 import { useScope } from '../app/scope'
+import { ButtonLink } from '../components/ButtonLink'
 import { EmptyState } from '../components/EmptyState'
+import { LoadProblem } from '../components/LoadProblem'
 import { PageHeader } from '../components/PageHeader'
 import { PageSkeleton } from '../components/PageSkeleton'
-import { TEST_PORTFOLIO, useTestPortfolio } from '../data/market'
-import { replay, valuate } from '../engine/holdings'
+import { useLedger } from '../data/ledger'
+import { useMarket } from '../data/market'
+import { replayAccounts, valuate } from '../engine/holdings'
 import { formatMoney, formatPercent } from '../lib/format'
 
 export default function PortfolioPage() {
-  const { portfolioId } = useScope()
-
   return (
     <>
       <PageHeader title="Portfolio" description="What do I own and how is each position doing?" />
-      {portfolioId === TEST_PORTFOLIO.id ? (
-        <TestHoldings />
-      ) : (
-        <EmptyState
-          icon={PieChart}
-          message={`No holdings yet. To see an example, choose ${TEST_PORTFOLIO.name} at the top.`}
-        />
-      )}
+      <Holdings />
     </>
   )
 }
 
 const profitColor = (value: Decimal) => (value.isNegative() ? 'text-loss' : 'text-profit')
 
-function TestHoldings() {
-  const { currency } = useScope()
-  const { data, isError, refetch } = useTestPortfolio(true)
-  const valuation = useMemo(
-    () => data && valuate(replay(data.transactions), new Map(data.quotes.map((q) => [q.symbol, q.price])), data.rate),
-    [data],
-  )
+function Holdings() {
+  const { portfolioId, currency } = useScope()
+  const ledger = useLedger(portfolioId)
+  const market = useMarket(ledger.data?.transactions)
 
-  if (isError) {
+  if (ledger.isError || market.isError) {
+    const retry = () => {
+      ledger.refetch()
+      void market.refetch()
+    }
+    return <LoadProblem message="Your holdings could not be loaded." onRetry={retry} />
+  }
+  if (!ledger.data || !market.data) return <PageSkeleton />
+  if (ledger.data.transactions.length === 0) {
     return (
       <EmptyState
         icon={PieChart}
-        message="The test portfolio could not be loaded."
-        action={
-          <button type="button" onClick={() => refetch()} className="rounded-control border border-line px-4 py-2 font-semibold hover:bg-hover">
-            Try again
-          </button>
-        }
+        message="No holdings yet. They are worked out from your transactions."
+        action={<ButtonLink to="/transactions">Open Transactions</ButtonLink>}
       />
     )
   }
-  if (!data || !valuation) return <PageSkeleton />
 
+  const { prices, usdIls, asOf } = market.data
+  const replayed = replayAccounts(ledger.data.transactions)
+  const { cash } = replayed
+  const valuation = valuate(replayed, prices, usdIls)
   const money = (usd: Decimal, showPlus = false) =>
-    formatMoney(currency === 'ILS' ? usd.times(data.rate) : usd, currency, showPlus)
-  const asOf = new Date(data.quotes[0]?.asOf ?? 0).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
+    formatMoney(currency === 'ILS' ? usd.times(usdIls) : usd, currency, showPlus)
+  const isOverspent = cash.USD.isNegative() || cash.ILS.isNegative()
   const summary = [
     { label: 'Net liquidity', value: money(valuation.netLiquidity) },
     { label: 'Invested', value: money(valuation.invested) },
@@ -64,7 +61,15 @@ function TestHoldings() {
 
   return (
     <>
-      <p className="mb-4 text-secondary">Invented data for testing and diagnostics. Prices as of {asOf}.</p>
+      <p className="mb-4 text-secondary">
+        {ledger.isTest ? 'Invented data for testing and diagnostics.' : 'Your transactions, valued at mock prices.'}
+        {asOf && ` Prices as of ${new Date(asOf).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}.`}
+      </p>
+      {isOverspent && (
+        <p role="status" className="mb-4 rounded-control border border-warning bg-warning/10 px-3 py-2.5">
+          Cash is below zero. A deposit or a currency conversion may be missing from your transactions.
+        </p>
+      )}
       <dl className="mb-6 grid grid-cols-4 gap-4">
         {summary.map(({ label, value, color }) => (
           <div key={label} className="rounded-card border border-line bg-card px-5 py-4">
@@ -73,7 +78,7 @@ function TestHoldings() {
           </div>
         ))}
       </dl>
-      <div className="rounded-card border border-line bg-card">
+      {valuation.holdings.length > 0 && <div className="rounded-card border border-line bg-card">
         <table className="w-full text-right">
           <thead className="text-secondary">
             <tr className="border-b border-line [&>th]:px-5 [&>th]:py-3 [&>th]:font-semibold">
@@ -102,7 +107,7 @@ function TestHoldings() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { ALL_PORTFOLIOS, useScope } from '../app/scope'
-import { TEST_PORTFOLIO } from '../data/market'
+import { TEST_PORTFOLIO } from '../data/ledger'
 import { usePortfolios } from '../data/portfolios'
 
 /** Portfolio selector shared by the top bar and the portfolio prompt. */
