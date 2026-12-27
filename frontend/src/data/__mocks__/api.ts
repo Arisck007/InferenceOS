@@ -29,12 +29,20 @@ export async function createAccount(portfolioId: string, name: string, currency:
 
 /** One deposit and two purchases, with round numbers that are easy to check by hand. */
 export async function getFromApi(path: string) {
+  if (path.startsWith('market/fx?from=')) return { rates: ['2026-06-16', '2026-12-23', '2026-12-24'].map((date) => ({ date, rate: '4.0000' })) }
+  if (path.startsWith('market/history?symbols=')) {
+    const closes = (...prices: string[]) => ['2026-06-16', '2026-12-23', '2026-12-24'].map((date, index) => ({ date, close: prices[index] }))
+    return { histories: [{ symbol: 'VOO', closes: closes('500.00', '545.00', '550.00') }, { symbol: 'ADBE', closes: closes('300.00', '280.00', '270.00') }] }
+  }
   if (path === 'market/fx') return { rates: [{ date: '2026-12-24', rate: '4.0000' }] }
   if (path === 'instruments/search') return { instruments: [{ symbol: 'ADBE', name: 'Adobe Inc.' }, { symbol: 'VOO', name: 'Vanguard S&P 500 ETF' }] }
   if (path.startsWith('market/quotes?symbols=')) {
-    const asOf = '2026-12-24T18:00:00.000Z'
-    const quotes = [{ symbol: 'VOO', price: '550.00', asOf }, { symbol: 'ADBE', price: '270.00', asOf }]
-    return { quotes: quotes.filter(({ symbol }) => path.includes(symbol)) }
+    const session = { asOf: '2026-12-24T18:00:00.000Z', sessionDate: '2026-12-24' }
+    const quotes = [
+      { symbol: 'VOO', price: '550.00', previousClose: '545.00', changePercent: '0.92', ...session },
+      { symbol: 'ADBE', price: '270.00', previousClose: '280.00', changePercent: '-3.57', ...session },
+    ]
+    return { marketOpen: false, quotes: quotes.filter(({ symbol }) => path.includes(symbol)) }
   }
   if (path !== 'sample') throw new Error(`Unexpected request: ${path}`)
   const entry = { accountId: 'test', date: '2026-06-16', currency: 'USD' }
